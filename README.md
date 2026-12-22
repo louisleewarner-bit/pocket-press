@@ -31,3 +31,7 @@ To use it offline, download `index.html` and open it in a browser. Your words ar
 ## How it was made
 
 The layout code was written with an AI assistant (Claude). Anything you make with it is yours.
+
+## Licence
+
+The code is free to use, change and share under the MIT licence: see [LICENSE](LICENSE). The licence covers the tool, not what you make with it.
