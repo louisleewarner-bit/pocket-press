@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Press</title>
+<meta name="description" content="Turn your own words into an eight-page fold-up zine or a sheet of print-and-play cards. Works offline. Nothing leaves this device.">
+<style id="pagecss">@page{size:A4 landscape;margin:0}</style>
+<style>
+:root{
+  /* layout: controls on a paper-coloured bench at the left, the printed sheet lying on a green cutting mat at the right */
+  --bench:#f4f1ea; --panel:#ffffff; --text:#1c2422; --soft:#5d6a66; --line:#d6d2c6;
+  --mat:#1f6f5c; --matline:#2f8571; --cut:#d9482b;
+  --head:"Rockwell","Roboto Slab",Georgia,serif;
+  --ui:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+  --pw:297mm; --ph:210mm; --ink2:#1f6f5c; --face:Georgia,"Times New Roman",serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bench);color:var(--text);font-family:var(--ui);font-size:16px;line-height:1.45}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:1.9rem} h2{font-size:1.1rem} h3{font-size:.95rem}
+p{margin:0}
+.ui{max-width:1320px;margin:0 auto;padding:18px 16px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-bottom:14px}
+.top p{color:var(--soft);max-width:34rem}
+.tabs{display:flex;gap:6px}
+.tabs button{font:600 1rem var(--ui);padding:9px 18px;border:2px solid var(--text);background:transparent;color:var(--text);border-radius:6px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--text);color:var(--bench)}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1320px;margin:0 auto;padding:0 16px 18px}
+@media (min-width:940px){.work{grid-template-columns:390px minmax(0,1fr);align-items:start}.matwrap{position:sticky;top:12px;order:2}}
+.controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;color:var(--soft);min-width:0}
+label.tick{flex-direction:row;align-items:center;gap:8px;font-size:.92rem;color:var(--text);font-weight:400}
+input[type=text],select,textarea{font:1rem var(--ui);color:var(--text);background:#fff;border:1px solid #b9b4a6;border-radius:5px;padding:7px 9px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:4.2em}
+input[type=color]{width:100%;height:38px;padding:2px;border:1px solid #b9b4a6;border-radius:5px;background:#fff}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--mat)}
+:focus-visible{outline:3px solid var(--cut);outline-offset:2px}
+.btn{font:600 1rem var(--ui);padding:10px 16px;border-radius:6px;border:2px solid var(--mat);background:var(--mat);color:#fff;cursor:pointer}
+.btn.quiet{background:transparent;color:var(--mat)}
+.btn.danger{border-color:var(--cut);color:var(--cut);background:transparent}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.pageed{border-left:5px solid var(--mat)}
+.pageed.over{border-left-color:var(--cut)}
+.warn{display:none;color:var(--cut);font-size:.85rem;font-weight:600}
+.over .warn{display:block}
+.steps{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:5px;font-size:.92rem}
+.hint{font-size:.85rem;color:var(--soft)}
+.matwrap{min-width:0}
+.mat{background-color:var(--mat);background-image:linear-gradient(var(--matline) 1px,transparent 1px),linear-gradient(90deg,var(--matline) 1px,transparent 1px);background-size:20px 20px;border-radius:10px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:16px;min-height:200px}
+.matbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px}
+.holder{position:relative;flex:none}
+.sheet{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;color:#111;box-shadow:0 6px 18px rgba(0,0,0,.35);font-family:var(--face);overflow:hidden}
+.sheet.zine{width:var(--pw);height:var(--ph);display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)}
+.sheet.cards{width:var(--ph);height:var(--pw);display:flex;align-items:center;justify-content:center}
+.panel{position:relative;overflow:hidden}
+.panel.rot{transform:rotate(180deg)}
+.frame{position:absolute;inset:3.5mm;border-color:var(--ink2);pointer-events:none}
+.f-thin{border:.3mm solid var(--ink2)}
+.f-double{border:1.2mm double var(--ink2)}
+.f-dashed{border:.4mm dashed var(--ink2)}
+.f-dotted{border:.8mm dotted var(--ink2)}
+.f-round{border:.5mm solid var(--ink2);border-radius:4mm}
+.corner{position:absolute;width:4mm;height:4mm;background:#fff;display:flex}
+.corner.tl{left:1.6mm;top:1.6mm}.corner.tr{right:1.6mm;top:1.6mm}.corner.bl{left:1.6mm;bottom:1.6mm}.corner.br{right:1.6mm;bottom:1.6mm}
+.motif{display:block;flex:none}
+.motif path{fill:var(--ink2)}
+.pg{position:absolute;inset:7.5mm 7mm 9mm;display:flex;flex-direction:column;justify-content:center;gap:2.4mm;overflow:hidden}
+.pg.al-c{text-align:center;align-items:center}
+.pg.al-l{text-align:left;align-items:flex-start;justify-content:flex-start}
+.h{font-weight:700;line-height:1.12;color:var(--ink2);overflow-wrap:anywhere}
+.b{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.32}
+.sz-s .b{font-size:8pt}.sz-m .b{font-size:10pt}.sz-l .b{font-size:13pt}
+.sz-s .h{font-size:11pt}.sz-m .h{font-size:14pt}.sz-l .h{font-size:17pt}
+.cover .h{font-size:21pt}.cover.panel .pg{gap:3.5mm}
+.div{display:flex;align-items:center;gap:1.5mm;width:60%}
+.al-l .div{width:45%}
+.div i{flex:1;border-top:.3mm solid var(--ink2)}
+.num{position:absolute;bottom:5.8mm;left:0;right:0;text-align:center;font-size:7pt;color:#555}
+.g{position:absolute;pointer-events:none}
+.g.v{top:0;bottom:0;border-left:.2mm dashed #b5b5b5}
+.g.hz{left:0;right:0;top:50%;border-top:.2mm dashed #b5b5b5}
+.g.cutline{left:25%;right:25%;top:50%;border-top:.5mm solid var(--cut);margin-top:-.15mm}
+.g.cutlabel{left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--cut);font:700 6pt var(--ui);padding:0 1.5mm;letter-spacing:.08em}
+.grid{display:grid}
+.pc{position:relative;outline:.2mm dashed #a9a9a9;outline-offset:-.1mm;overflow:hidden}
+.pc .pg{inset:6.5mm 6mm 9.5mm}
+.pc .h{font-size:11pt}
+.pc .b.len-s{font-size:12pt}.pc .b.len-m{font-size:10pt}.pc .b.len-l{font-size:8pt}
+.pc.mini .h{font-size:8pt}.pc.mini .b.len-s{font-size:9pt}.pc.mini .b.len-m{font-size:7.5pt}.pc.mini .b.len-l{font-size:6.5pt}
+.pc.mini .pg{inset:5.5mm 5mm 9mm}
+.foot{position:absolute;left:6.2mm;right:6.2mm;bottom:5.8mm;display:flex;justify-content:space-between;font-size:6pt;color:#555;font-family:var(--ui);background:transparent}
+.back{background-image:radial-gradient(var(--ink2) .45mm,transparent .5mm);background-size:5mm 5mm;background-position:center}
+.back .plate{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:.5mm solid var(--ink2);padding:3mm 4mm;text-align:center;max-width:78%;display:flex;flex-direction:column;align-items:center;gap:1.5mm}
+.back .plate .h{font-size:10pt}
+.note{background:#fff7e0;border:1px solid #e2cf93;border-radius:6px;padding:8px 10px;font-size:.88rem}
+footer.ui{color:var(--soft);font-size:.85rem;padding-top:4px;padding-bottom:40px}
+[hidden]{display:none!important}
+@media print{
+  .ui,.matbar{display:none!important}
+  body{background:#fff}
+  .matwrap{position:static}
+  .mat{background:none;padding:0;gap:0;display:block;border-radius:0}
+  .holder{width:auto!important;height:auto!important;break-after:page;page-break-after:always}
+  .holder:last-child{break-after:auto;page-break-after:auto}
+  .sheet{position:relative;transform:none!important;box-shadow:none}
+  .work{display:block;padding:0;max-width:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="ui">
+  <div class="top">
+    <div>
+      <h1>Pocket Press</h1>
+      <p>Turn your own words into a fold-up zine or a sheet of cards, ready to print or save as a PDF. Nothing you type leaves this device.</p>
+    </div>
+    <div class="tabs" role="group" aria-label="What to make">
+      <button type="button" id="tabZine" aria-pressed="true">Zine</button>
+      <button type="button" id="tabCards" aria-pressed="false">Cards</button>
+    </div>
+  </div>
+</div>
+
+<div class="work">
+  <div class="matwrap">
+    <div class="matbar ui" style="padding:0 0 10px">
+      <div class="btns">
+        <button type="button" class="btn" id="printBtn">Print or save as PDF</button>
+        <button type="button" class="btn quiet" id="exportBtn">Save my work to a file</button>
+        <button type="button" class="btn quiet" id="importBtn">Open a saved file</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <span class="hint" id="status" role="status"></span>
+    </div>
+    <div class="mat" id="mat" aria-label="Preview of the printed sheet"></div>
+  </div>
+
+  <div class="controls ui" style="padding:0">
+    <div class="card">
+      <h2>Look</h2>
+      <div class="row">
+        <label for="paper">Paper<select id="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+        <label for="font">Lettering<select id="font"><option value="book">Bookish</option><option value="clean">Clean</option><option value="type">Typewriter</option><option value="round">Rounded</option></select></label>
+      </div>
+      <div class="row">
+        <label for="frame">Border<select id="frame"><option value="none">None</option><option value="thin">Thin line</option><option value="double">Double line</option><option value="dashed">Stitches</option><option value="dotted">Dots</option><option value="round">Rounded</option></select></label>
+        <label for="motif">Ornament<select id="motif"><option value="none">None</option><option value="star">Star</option><option value="diamond">Diamond</option><option value="moon">Moon</option><option value="leaf">Leaf</option><option value="heart">Heart</option></select></label>
+      </div>
+      <div class="row">
+        <label for="ink">Second colour<input type="color" id="ink"></label>
+        <label class="tick" for="corners" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="corners">Ornament in the corners</label>
+      </div>
+    </div>
+
+    <div id="zineControls" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <h2>Zine options</h2>
+        <label class="tick" for="guides"><input type="checkbox" id="guides">Print the fold and cut guides</label>
+        <label class="tick" for="numbers"><input type="checkbox" id="numbers">Number pages 2 to 7</label>
+      </div>
+      <div id="pageEditors" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div class="card">
+        <h2>How to fold it</h2>
+        <ol class="steps">
+          <li>Print on one side at 100% (actual size). Do not use "fit to page".</li>
+          <li>Fold the sheet in half the long way, long edge to long edge. Unfold.</li>
+          <li>Fold it in half the short way, then fold each end back to that middle fold. Unfold to the single short-way fold. You now have eight panels.</li>
+          <li>Cut along the centre crease from the folded edge to the next crease. This is the red line.</li>
+          <li>Open the sheet, fold it the long way again with the print outside, and push the two ends together until the cut opens into a cross.</li>
+          <li>Wrap the pages round so the cover is at the front.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div id="cardControls" hidden style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <h2>Deck</h2>
+        <div class="row">
+          <label for="deckName">Deck name<input type="text" id="deckName" maxlength="60"></label>
+          <label for="cardSize">Card size<select id="cardSize"><option value="poker">Playing card, 9 a sheet</option><option value="tarot">Tarot, 4 a sheet</option><option value="mini">Mini, 16 a sheet</option></select></label>
+        </div>
+        <label class="tick" for="cardNumbers"><input type="checkbox" id="cardNumbers">Number the cards</label>
+        <label class="tick" for="backs"><input type="checkbox" id="backs">Add a sheet of card backs</label>
+      </div>
+      <div class="card pageed" id="cardEd">
+        <h2>Cards</h2>
+        <label for="cardText">One card per line. For a title, write it first, then an upright bar, then the text.<textarea id="cardText" rows="12" spellcheck="true"></textarea></label>
+        <p class="hint" id="cardCount"></p>
+        <p class="warn" id="cardWarn"></p>
+      </div>
+      <div class="card">
+        <h2>How to print them</h2>
+        <ol class="steps">
+          <li>Print at 100% (actual size) on card or thick paper.</li>
+          <li>Cut along the dashed lines.</li>
+          <li>For backs, print the last sheet on the other side of each page, or glue the sheets together before cutting.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Your work</h2>
+      <p class="hint">Saved in this browser as you type. Save it to a file as well if it matters: clearing the browser clears it.</p>
+      <div class="btns"><button type="button" class="btn danger" id="clearBtn">Start again</button></div>
+    </div>
+  </div>
+</div>
+
+<footer class="ui">The layout code was written with an AI assistant. The words and pictures you add are yours.</footer>
+<noscript><p style="padding:16px">Pocket Press needs JavaScript switched on.</p></noscript>
+
+<script>
+(function(){
+'use strict';
+var KEY='pocket-press-v1';
+var NS='http://www.w3.org/2000/svg';
+var PAPER={a4:[297,210],letter:[279.4,215.9]};
+var CARD={poker:[63,88,3,3],tarot:[70,120,2,2],mini:[44,63,4,4]};
+var FACE={book:'Georgia,"Times New Roman",serif',clean:'"Segoe UI",system-ui,Helvetica,Arial,sans-serif',type:'"Courier New",Courier,monospace',round:'"Trebuchet MS",Verdana,sans-serif'};
+var MOTIF={
+  star:'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z',
+  diamond:'M12 3l8 9-8 9-8-9z',
+  moon:'M15 3a9 9 0 1 0 6 12.5A7.5 7.5 0 0 1 15 3z',
+  leaf:'M4 20C4 10 10 4 20 4c0 10-6 16-16 16z',
+  heart:'M12 21C4 14 2 10 2 7.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 10 1.5C22 10 20 14 12 21z'
+};
+var PAGE_NAMES=['Page 1, the front cover','Page 2','Page 3','Page 4','Page 5','Page 6','Page 7','Page 8, the back cover'];
+
+function sample(){
+  return {v:1,mode:'zine',paper:'a4',font:'book',frame:'double',motif:'star',ink:'#1f6f5c',corners:false,guides:true,numbers:true,
+    zine:{pages:[
+      {h:'Your title here',b:'a little zine by you',size:'m',align:'c'},
+      {h:'Start here',b:'This sample explains itself. Type over every page in the boxes beside it.',size:'m',align:'c'},
+      {h:'One sheet',b:'Eight pages from one piece of paper. One cut, no staples.',size:'m',align:'c'},
+      {h:'Print',b:'Print on one side at 100% (actual size).\n\nDo not use "fit to page".',size:'m',align:'c'},
+      {h:'Fold',b:'In half the long way.\nIn half the short way.\nBoth ends back to the middle.',size:'m',align:'c'},
+      {h:'Cut',b:'Open to the short-way fold. Cut along the centre crease, from the folded edge to the next crease.',size:'m',align:'c'},
+      {h:'Push',b:'Fold the long way again, print outside. Push the ends together until the cut opens into a cross.',size:'m',align:'c'},
+      {h:'',b:'Words and pictures by you.\n\nLaid out with Pocket Press.',size:'s',align:'c'}
+    ]},
+    cards:{name:'Sample deck',size:'poker',numbers:true,backs:false,
+      text:'Example | Type one card per line.\nTitles | Write the title, then an upright bar, then the text.\nA card with no title is fine too.\nLong cards | The lettering shrinks as a card gets longer, so a few sentences will still fit on a playing card.\nBacks | Tick "Add a sheet of card backs" for a patterned back with the deck name.\nSizes | Playing card, tarot or mini.'}
+  };
+}
+
+var state=load();
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){return merge(sample(),JSON.parse(raw));}
+  }catch(e){}
+  return sample();
+}
+function merge(base,got){
+  if(!got||typeof got!=='object')return base;
+  ['mode','paper','font','frame','motif','ink'].forEach(function(k){if(typeof got[k]==='string')base[k]=got[k];});
+  ['corners','guides','numbers'].forEach(function(k){if(typeof got[k]==='boolean')base[k]=got[k];});
+  if(!PAPER[base.paper])base.paper='a4';
+  if(!FACE[base.font])base.font='book';
+  if(base.mode!=='cards')base.mode='zine';
+  if(!/^#[0-9a-f]{6}$/i.test(base.ink))base.ink='#1f6f5c';
+  if(got.zine&&Array.isArray(got.zine.pages)){
+    for(var i=0;i<8;i++){
+      var p=got.zine.pages[i];if(!p)continue;
+      base.zine.pages[i]={h:String(p.h||''),b:String(p.b||''),size:/^[sml]$/.test(p.size)?p.size:'m',align:p.align==='l'?'l':'c'};
+    }
+  }
+  if(got.cards&&typeof got.cards==='object'){
+    var c=got.cards;
+    base.cards.name=String(c.name||'');
+    base.cards.text=String(c.text||'');
+    if(CARD[c.size])base.cards.size=c.size;
+    if(typeof c.numbers==='boolean')base.cards.numbers=c.numbers;
+    if(typeof c.backs==='boolean')base.cards.backs=c.backs;
+  }
+  return base;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+function $(id){return document.getElementById(id);}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function motif(size){
+  if(!MOTIF[state.motif])return null;
+  var s=document.createElementNS(NS,'svg');
+  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','motif');s.setAttribute('aria-hidden','true');
+  s.style.width=size;s.style.height=size;
+  var p=document.createElementNS(NS,'path');p.setAttribute('d',MOTIF[state.motif]);s.appendChild(p);
+  return s;
+}
+function divider(){
+  var d=el('div','div');d.appendChild(el('i'));
+  var m=motif('3mm');if(m)d.appendChild(m);
+  d.appendChild(el('i'));return d;
+}
+function dress(box){
+  if(state.frame!=='none')box.appendChild(el('div','frame f-'+state.frame));
+  if(state.corners&&MOTIF[state.motif]){
+    ['tl','tr','bl','br'].forEach(function(c){var k=el('div','corner '+c);k.appendChild(motif('4mm'));box.appendChild(k);});
+  }
+}
+
+function renderZine(){
+  var sheet=el('div','sheet zine');
+  [5,4,3,2,6,7,8,1].forEach(function(n,i){
+    var p=state.zine.pages[n-1];
+    var panel=el('div','panel'+(i<4?' rot':'')+(n===1?' cover':''));
+    panel.dataset.p=n;
+    dress(panel);
+    var pg=el('div','pg sz-'+p.size+' al-'+p.align);
+    if(n===1){var big=motif('9mm');if(big)pg.appendChild(big);}
+    if(p.h){pg.appendChild(el('div','h',p.h));if(n!==1&&p.b)pg.appendChild(divider());}
+    if(p.b)pg.appendChild(el('div','b',p.b));
+    panel.appendChild(pg);
+    if(state.numbers&&n>1&&n<8)panel.appendChild(el('div','num',String(n)));
+    sheet.appendChild(panel);
+  });
+  if(state.guides){
+    [25,50,75].forEach(function(x){var g=el('div','g v');g.style.left=x+'%';sheet.appendChild(g);});
+    sheet.appendChild(el('div','g hz'));
+    sheet.appendChild(el('div','g cutline'));
+    sheet.appendChild(el('div','g cutlabel','CUT'));
+  }
+  return [sheet];
+}
+
+function parseCards(){
+  return state.cards.text.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean).map(function(s){
+    var i=s.indexOf('|');
+    return i>-1?{t:s.slice(0,i).trim(),b:s.slice(i+1).trim()}:{t:'',b:s};
+  });
+}
+function renderCards(){
+  var spec=CARD[state.cards.size],w=spec[0],h=spec[1],cols=spec[2],per=spec[2]*spec[3];
+  var cards=parseCards(),sheets=[];
+  function grid(){
+    var sheet=el('div','sheet cards'),g=el('div','grid');
+    g.style.gridTemplateColumns='repeat('+cols+','+w+'mm)';g.style.gridAutoRows=h+'mm';
+    sheet.appendChild(g);sheets.push(sheet);return g;
+  }
+  for(var i=0;i<cards.length;i+=per){
+    var g=grid();
+    cards.slice(i,i+per).forEach(function(c,j){
+      var pc=el('div','pc'+(state.cards.size==='mini'?' mini':''));
+      pc.dataset.c=i+j+1;
+      dress(pc);
+      var pg=el('div','pg al-c');
+      if(c.t){pg.appendChild(el('div','h',c.t));if(c.b)pg.appendChild(divider());}
+      if(c.b)pg.appendChild(el('div','b len-'+(c.b.length>150?'l':c.b.length>70?'m':'s'),c.b));
+      pc.appendChild(pg);
+      var foot=el('div','foot');
+      foot.appendChild(el('span','',state.cards.name));
+      foot.appendChild(el('span','',state.cards.numbers?(i+j+1)+' of '+cards.length:''));
+      pc.appendChild(foot);
+      g.appendChild(pc);
+    });
+  }
+  if(!cards.length)grid();
+  if(state.cards.backs){
+    var gb=grid();
+    for(var k=0;k<per;k++){
+      var b=el('div','pc back');
+      if(state.frame!=='none')b.appendChild(el('div','frame f-'+state.frame));
+      var plate=el('div','plate');
+      var m=motif('6mm');if(m)plate.appendChild(m);
+      if(state.cards.name)plate.appendChild(el('div','h',state.cards.name));
+      if(m||state.cards.name)b.appendChild(plate);
+      gb.appendChild(b);
+    }
+  }
+  return sheets;
+}
+
+function render(){
+  var root=document.documentElement,pp=PAPER[state.paper];
+  root.style.setProperty('--pw',pp[0]+'mm');root.style.setProperty('--ph',pp[1]+'mm');
+  root.style.setProperty('--ink2',state.ink);root.style.setProperty('--face',FACE[state.font]);
+  $('pagecss').textContent='@page{size:'+(state.paper==='a4'?'A4':'letter')+' '+(state.mode==='zine'?'landscape':'portrait')+';margin:0}';
+  var mat=$('mat');mat.textContent='';
+  (state.mode==='zine'?renderZine():renderCards()).forEach(function(s){var h=el('div','holder');h.appendChild(s);mat.appendChild(h);});
+  fit();check();
+}
+function fit(){
+  var mat=$('mat'),avail=mat.clientWidth-32;
+  Array.prototype.forEach.call(mat.querySelectorAll('.holder'),function(h){
+    var s=h.firstChild,sc=Math.min(1,avail/s.offsetWidth);
+    s.style.transform='scale('+sc+')';
+    h.style.width=(s.offsetWidth*sc)+'px';h.style.height=(s.offsetHeight*sc)+'px';
+  });
+}
+function over(pg){return pg.scrollHeight>pg.clientHeight+1||pg.scrollWidth>pg.clientWidth+1;}
+function check(){
+  if(state.mode==='zine'){
+    Array.prototype.forEach.call($('mat').querySelectorAll('.panel'),function(p){
+      var ed=$('ed'+p.dataset.p);if(ed)ed.classList.toggle('over',over(p.querySelector('.pg')));
+    });
+  }else{
+    var bad=[];
+    Array.prototype.forEach.call($('mat').querySelectorAll('.pc[data-c]'),function(p){if(over(p.querySelector('.pg')))bad.push(p.dataset.c);});
+    var n=parseCards().length,per=CARD[state.cards.size][2]*CARD[state.cards.size][3],sheets=Math.ceil(n/per)||1;
+    $('cardCount').textContent=n+(n===1?' card on ':' cards on ')+sheets+(sheets===1?' sheet':' sheets')+(state.cards.backs?', plus one sheet of backs':'')+'.';
+    $('cardEd').classList.toggle('over',bad.length>0);
+    $('cardWarn').textContent=bad.length?'Too long to fit: card '+bad.join(', ')+'. Shorten the text or pick a bigger card.':'';
+  }
+}
+
+function buildPageEditors(){
+  var box=$('pageEditors');box.textContent='';
+  state.zine.pages.forEach(function(p,i){
+    var n=i+1,card=el('div','card pageed');card.id='ed'+n;
+    card.appendChild(el('h3','',PAGE_NAMES[i]));
+    var lh=el('label','',n===1?'Title':'Heading');lh.htmlFor='p'+n+'h';
+    var ih=el('input');ih.type='text';ih.id='p'+n+'h';ih.maxLength=80;ih.value=p.h;lh.appendChild(ih);card.appendChild(lh);
+    var lb=el('label','','Words');lb.htmlFor='p'+n+'b';
+    var tb=el('textarea');tb.id='p'+n+'b';tb.rows=3;tb.value=p.b;tb.spellcheck=true;lb.appendChild(tb);card.appendChild(lb);
+    var row=el('div','row');
+    var ls=el('label','','Lettering size');ls.htmlFor='p'+n+'s';
+    var ss=el('select');ss.id='p'+n+'s';[['s','Small'],['m','Medium'],['l','Large']].forEach(function(o){var op=el('option','',o[1]);op.value=o[0];ss.appendChild(op);});ss.value=p.size;ls.appendChild(ss);row.appendChild(ls);
+    var la=el('label','','Line up');la.htmlFor='p'+n+'a';
+    var sa=el('select');sa.id='p'+n+'a';[['c','Centred'],['l','From the top left']].forEach(function(o){var op=el('option','',o[1]);op.value=o[0];sa.appendChild(op);});sa.value=p.align;la.appendChild(sa);row.appendChild(la);
+    card.appendChild(row);
+    card.appendChild(el('p','warn','Too much for this page. Shorten it or pick a smaller lettering size.'));
+    ih.addEventListener('input',function(){p.h=ih.value;changed();});
+    tb.addEventListener('input',function(){p.b=tb.value;changed();});
+    ss.addEventListener('change',function(){p.size=ss.value;changed();});
+    sa.addEventListener('change',function(){p.align=sa.value;changed();});
+    box.appendChild(card);
+  });
+}
+function fillControls(){
+  $('paper').value=state.paper;$('font').value=state.font;$('frame').value=state.frame;$('motif').value=state.motif;
+  $('ink').value=state.ink;$('corners').checked=state.corners;$('guides').checked=state.guides;$('numbers').checked=state.numbers;
+  $('deckName').value=state.cards.name;$('cardSize').value=state.cards.size;$('cardNumbers').checked=state.cards.numbers;
+  $('backs').checked=state.cards.backs;$('cardText').value=state.cards.text;
+  buildPageEditors();showMode();
+}
+function showMode(){
+  var z=state.mode==='zine';
+  $('tabZine').setAttribute('aria-pressed',String(z));$('tabCards').setAttribute('aria-pressed',String(!z));
+  $('zineControls').hidden=!z;$('cardControls').hidden=z;
+}
+function changed(){save();render();}
+function say(t){$('status').textContent=t;}
+
+function bind(id,ev,fn){$(id).addEventListener(ev,function(e){fn(e.target);changed();});}
+bind('paper','change',function(t){state.paper=t.value;});
+bind('font','change',function(t){state.font=t.value;});
+bind('frame','change',function(t){state.frame=t.value;});
+bind('motif','change',function(t){state.motif=t.value;});
+bind('ink','input',function(t){state.ink=t.value;});
+bind('corners','change',function(t){state.corners=t.checked;});
+bind('guides','change',function(t){state.guides=t.checked;});
+bind('numbers','change',function(t){state.numbers=t.checked;});
+bind('deckName','input',function(t){state.cards.name=t.value;});
+bind('cardSize','change',function(t){state.cards.size=t.value;});
+bind('cardNumbers','change',function(t){state.cards.numbers=t.checked;});
+bind('backs','change',function(t){state.cards.backs=t.checked;});
+bind('cardText','input',function(t){state.cards.text=t.value;});
+$('tabZine').addEventListener('click',function(){state.mode='zine';showMode();changed();});
+$('tabCards').addEventListener('click',function(){state.mode='cards';showMode();changed();});
+
+$('printBtn').addEventListener('click',function(){
+  try{window.print();}catch(e){say('Printing is blocked here. Open this file in your browser and try again.');}
+});
+$('exportBtn').addEventListener('click',function(){
+  try{
+    var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    var a=el('a');a.href=URL.createObjectURL(blob);a.download='pocket-press-work.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+    say('Saved to your downloads.');
+  }catch(e){say('Could not save a file here.');}
+});
+$('importBtn').addEventListener('click',function(){$('importFile').click();});
+$('importFile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{state=merge(sample(),JSON.parse(String(r.result)));fillControls();changed();say('Opened '+f.name+'.');}
+    catch(err){say('That file is not a Pocket Press file.');}
+  };
+  r.readAsText(f);e.target.value='';
+});
+var armed=0;
+$('clearBtn').addEventListener('click',function(){
+  var b=$('clearBtn');
+  if(Date.now()-armed<5000){
+    armed=0;b.textContent='Start again';
+    var mode=state.mode;state=sample();state.mode=mode;
+    state.zine.pages.forEach(function(p){p.h='';p.b='';});
+    state.cards.name='';state.cards.text='';
+    fillControls();changed();say('Cleared.');
+  }else{
+    armed=Date.now();b.textContent='Press again to clear everything';
+    setTimeout(function(){if(armed){armed=0;b.textContent='Start again';}},5000);
+  }
+});
+window.addEventListener('resize',fit);
+window.addEventListener('beforeprint',function(){});
+window.addEventListener('afterprint',fit);
+
+fillControls();render();
+})();
+</script>
+</body>
+</html>
