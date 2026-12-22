@@ -7,6 +7,8 @@ A free, single-page tool that lays out your own words as something you can print
 
 Pick a border, an ornament, the lettering and a second colour. It handles A4 and US Letter.
 
+![Pocket Press laying out an eight-page zine on one sheet, with the top row upside down ready for folding](screenshot.png)
+
 ## Use it
 
 Open it here: https://louisleewarner-bit.github.io/pocket-press/
