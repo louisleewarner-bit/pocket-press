@@ -9,7 +9,9 @@ Pick a border, an ornament, the lettering and a second colour. It handles A4 and
 
 ## Use it
 
-Download `index.html` and open it in a browser. It works offline. Your words are saved in your own browser and nowhere else. Use "Save my work to a file" to keep a copy.
+Open it here: https://louisleewarner-bit.github.io/pocket-press/
+
+To use it offline, download `index.html` and open it in a browser. Your words are saved in your own browser and nowhere else. Use "Save my work to a file" to keep a copy.
 
 ## Printing
 
